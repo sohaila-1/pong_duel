@@ -38,6 +38,9 @@ class PongEngine {
   static const double bottomPaddleY =
       GameConfig.worldHeight - GameConfig.paddleMargin;
 
+  /// Vrai pendant l'attente avant un service : la balle est immobile.
+  bool get isServing => _serveTimer > 0;
+
   void start() {
     topScore = 0;
     bottomScore = 0;
@@ -84,10 +87,15 @@ class PongEngine {
     }
   }
 
+  /// Déplace les raquettes selon les touches enfoncées.
+  void movePaddles(double dt) {
+    final distance = GameConfig.paddleSpeed * dt;
+    topPaddleX = _clampPaddle(topPaddleX + topDirection * distance);
+    bottomPaddleX = _clampPaddle(bottomPaddleX + bottomDirection * distance);
+  }
+
   void _step(double dt) {
-    final paddleMove = GameConfig.paddleSpeed * dt;
-    topPaddleX = _clampPaddle(topPaddleX + topDirection * paddleMove);
-    bottomPaddleX = _clampPaddle(bottomPaddleX + bottomDirection * paddleMove);
+    movePaddles(dt);
 
     if (_serveTimer > 0) {
       _serveTimer -= dt;

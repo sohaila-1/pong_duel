@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'ui/game_screen.dart';
+import 'ui/home_screen.dart';
 
 void main() => runApp(const PongApp());
 
@@ -17,7 +17,7 @@ class PongApp extends StatelessWidget {
         colorSchemeSeed: Colors.indigo,
         brightness: Brightness.dark,
       ),
-      home: const GameScreen(),
+      home: const HomeScreen(),
     );
   }
 }

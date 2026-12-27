@@ -9,6 +9,30 @@ flutter pub get
 flutter run
 ```
 
+## Jouer en réseau
+
+Un ordinateur lance le serveur :
+
+```
+dart run bin/server.dart
+```
+
+Chaque joueur choisit « Jouer en ligne » et saisit l'adresse affichée par le
+serveur. Les appareils doivent être sur le même Wi-Fi.
+
+## Architecture
+
+| Dossier | Rôle |
+|---|---|
+| `lib/game` | Moteur, réglages et états du jeu |
+| `lib/ui` | Écrans, menus et dessin |
+| `lib/net` | Messages réseau et partie en ligne |
+| `lib/server`, `bin` | Serveur WebSocket |
+
+Le serveur fait autorité : il calcule la balle et le score. Les joueurs
+n'envoient que la position de leur raquette. Après une coupure, la partie est
+gelée et le joueur a 15 secondes pour revenir, grâce à un jeton.
+
 ## Contrôles
 
 | Joueur | Tactile | Clavier (AZERTY) |
@@ -16,7 +40,9 @@ flutter run
 | Haut | Glisser dans la moitié haute | Q / D |
 | Bas | Glisser dans la moitié basse | Flèches gauche / droite |
 
-Échap met le jeu en pause. Le premier à 7 points gagne.
+En ligne, chacun voit sa raquette en bas et peut utiliser toutes ces touches.
+
+Échap met le jeu en pause (partie locale seulement). Le premier à 7 points gagne.
 
 ## Tests
 

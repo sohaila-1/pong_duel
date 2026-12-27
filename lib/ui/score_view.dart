@@ -1,34 +1,41 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// Affiche les deux scores. Reconstruit uniquement quand un score change.
-class ScoreView extends StatelessWidget {
-  const ScoreView({super.key, required this.score});
+import '../game/game_controller.dart';
 
-  final ValueListenable<({int top, int bottom})> score;
+/// Affiche les deux scores. Reconstruit uniquement quand le score ou l'état
+/// de la partie change.
+class ScoreView extends StatelessWidget {
+  const ScoreView({super.key, required this.controller});
+
+  final GameController controller;
 
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.displayMedium;
     return IgnorePointer(
-      child: ValueListenableBuilder(
-        valueListenable: score,
-        builder: (context, value, _) => Stack(
-          children: [
-            Align(
-              alignment: const Alignment(-0.85, -0.15),
-              // Retourné pour le joueur assis en face.
-              child: RotatedBox(
-                quarterTurns: 2,
-                child: Text('${value.top}', style: style),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([controller.score, controller.phase]),
+        builder: (context, _) {
+          final (:top, :bottom) = controller.score.value;
+          final flipped = controller.isFlipped;
+          return Stack(
+            children: [
+              Align(
+                alignment: const Alignment(-0.85, -0.15),
+                // Sur un écran partagé, le score du haut est retourné pour
+                // le joueur assis en face.
+                child: RotatedBox(
+                  quarterTurns: controller.localSide == null ? 2 : 0,
+                  child: Text('${flipped ? bottom : top}', style: style),
+                ),
               ),
-            ),
-            Align(
-              alignment: const Alignment(-0.85, 0.15),
-              child: Text('${value.bottom}', style: style),
-            ),
-          ],
-        ),
+              Align(
+                alignment: const Alignment(-0.85, 0.15),
+                child: Text('${flipped ? top : bottom}', style: style),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

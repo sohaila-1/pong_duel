@@ -25,3 +25,23 @@ class GameOver extends GamePhase {
   const GameOver(this.winner);
   final PlayerSide winner;
 }
+
+// --- États propres au jeu en ligne ---
+
+/// Connexion (ou reconnexion) au serveur en cours.
+class Connecting extends GamePhase {
+  const Connecting();
+}
+
+class WaitingOpponent extends GamePhase {
+  const WaitingOpponent();
+}
+
+/// L'adversaire a perdu la connexion : la partie est gelée.
+class OpponentLost extends GamePhase {
+  const OpponentLost();
+}
+
+class ServerFull extends GamePhase {
+  const ServerFull();
+}

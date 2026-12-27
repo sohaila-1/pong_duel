@@ -11,7 +11,10 @@ import 'score_view.dart';
 
 /// Écran de jeu : boucle de jeu, contrôles et affichage.
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+  const GameScreen({super.key, required this.controller});
+
+  /// Partie locale ou en ligne. L'écran la ferme quand on le quitte.
+  final GameController controller;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -19,7 +22,7 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen>
     with SingleTickerProviderStateMixin {
-  final GameController _controller = GameController();
+  late final GameController _controller = widget.controller;
   final FocusNode _focusNode = FocusNode();
 
   /// Associe chaque doigt posé à la raquette qu'il contrôle.
@@ -63,10 +66,14 @@ class _GameScreenState extends State<GameScreen>
     _focusNode.requestFocus();
   }
 
+  void _quit() => Navigator.of(context).pop();
+
   void _onPointerDown(PointerDownEvent event, Size size) {
-    _pointers[event.pointer] = event.localPosition.dy < size.height / 2
+    final touchedSide = event.localPosition.dy < size.height / 2
         ? PlayerSide.top
         : PlayerSide.bottom;
+    // En ligne, on contrôle sa raquette où que l'on touche.
+    _pointers[event.pointer] = _controller.localSide ?? touchedSide;
     _movePaddle(event, size);
   }
 
@@ -74,8 +81,11 @@ class _GameScreenState extends State<GameScreen>
     final side = _pointers[event.pointer];
     if (side == null) return;
     // Conversion écran -> monde.
-    final worldX = event.localPosition.dx / size.width * GameConfig.worldWidth;
-    _controller.engine.movePaddleTo(side, worldX);
+    final x = event.localPosition.dx / size.width * GameConfig.worldWidth;
+    _controller.engine.movePaddleTo(
+      side,
+      _controller.isFlipped ? GameConfig.worldWidth - x : x,
+    );
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -86,19 +96,24 @@ class _GameScreenState extends State<GameScreen>
       return KeyEventResult.handled;
     }
 
-    final engine = _controller.engine;
-    final key = event.physicalKey;
     // keyA désigne l'emplacement de la touche : c'est « Q » en AZERTY.
-    if (key == PhysicalKeyboardKey.keyA) {
-      engine.topDirection = _direction(event, -1, engine.topDirection);
-    } else if (key == PhysicalKeyboardKey.keyD) {
-      engine.topDirection = _direction(event, 1, engine.topDirection);
-    } else if (key == PhysicalKeyboardKey.arrowLeft) {
-      engine.bottomDirection = _direction(event, -1, engine.bottomDirection);
-    } else if (key == PhysicalKeyboardKey.arrowRight) {
-      engine.bottomDirection = _direction(event, 1, engine.bottomDirection);
+    final (PlayerSide, double)? command = switch (event.physicalKey) {
+      PhysicalKeyboardKey.keyA => (PlayerSide.top, -1.0),
+      PhysicalKeyboardKey.keyD => (PlayerSide.top, 1.0),
+      PhysicalKeyboardKey.arrowLeft => (PlayerSide.bottom, -1.0),
+      PhysicalKeyboardKey.arrowRight => (PlayerSide.bottom, 1.0),
+      _ => null,
+    };
+    if (command == null) return KeyEventResult.ignored;
+
+    final (keySide, keyDirection) = command;
+    final direction = _controller.isFlipped ? -keyDirection : keyDirection;
+    final engine = _controller.engine;
+    if ((_controller.localSide ?? keySide) == PlayerSide.top) {
+      engine.topDirection = _direction(event, direction, engine.topDirection);
     } else {
-      return KeyEventResult.ignored;
+      engine.bottomDirection =
+          _direction(event, direction, engine.bottomDirection);
     }
     return KeyEventResult.handled;
   }
@@ -125,13 +140,13 @@ class _GameScreenState extends State<GameScreen>
                 fit: StackFit.expand,
                 children: [
                   _buildField(context),
-                  ScoreView(score: _controller.score),
+                  ScoreView(controller: _controller),
                   GameOverlay(
-                    phase: _controller.phase,
+                    controller: _controller,
                     onStart: _start,
                     onPause: _controller.pause,
                     onResume: _resume,
-                    onMenu: _controller.backToMenu,
+                    onQuit: _quit,
                   ),
                 ],
               ),
@@ -155,9 +170,8 @@ class _GameScreenState extends State<GameScreen>
           child: RepaintBoundary(
             child: CustomPaint(
               painter: PongPainter(
-                engine: _controller.engine,
+                controller: _controller,
                 colors: Theme.of(context).colorScheme,
-                repaint: _controller,
               ),
             ),
           ),
