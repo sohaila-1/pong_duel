@@ -13,8 +13,10 @@ class GameController extends ChangeNotifier {
   final PongEngine engine;
 
   final ValueNotifier<GamePhase> phase = ValueNotifier(const Menu());
-  final ValueNotifier<({int top, int bottom})> score =
-      ValueNotifier((top: 0, bottom: 0));
+  final ValueNotifier<({int top, int bottom})> score = ValueNotifier((
+    top: 0,
+    bottom: 0,
+  ));
 
   /// Raquette contrôlée par cet appareil, ou `null` s'il contrôle les deux.
   PlayerSide? get localSide => null;
@@ -22,8 +24,6 @@ class GameController extends ChangeNotifier {
   /// En ligne, le joueur du haut voit le terrain retourné : chacun a donc
   /// sa raquette en bas de son écran.
   bool get isFlipped => localSide == PlayerSide.top;
-
-  bool get canPause => true;
 
   void tick(double dt) {
     if (engine.phase is! Playing) return;

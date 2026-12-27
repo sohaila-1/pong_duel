@@ -6,17 +6,15 @@ import '../game/pong_engine.dart';
 
 /// Dessine l'état du moteur, sans jamais le modifier.
 class PongPainter extends CustomPainter {
-  PongPainter({
-    required this.controller,
-    required this.colors,
-  })  : _background = Paint()..color = colors.surfaceContainerHighest,
-        _line = Paint()
-          ..color = colors.outlineVariant
-          ..strokeWidth = 6,
-        _top = Paint()..color = colors.tertiary,
-        _bottom = Paint()..color = colors.primary,
-        _ball = Paint()..color = colors.onSurface,
-        super(repaint: controller);
+  PongPainter({required this.controller, required this.colors})
+    : _background = Paint()..color = colors.surfaceContainerHighest,
+      _line = Paint()
+        ..color = colors.outlineVariant
+        ..strokeWidth = 6,
+      _top = Paint()..color = colors.tertiary,
+      _bottom = Paint()..color = colors.primary,
+      _ball = Paint()..color = colors.onSurface,
+      super(repaint: controller);
 
   final GameController controller;
   final ColorScheme colors;
@@ -28,8 +26,12 @@ class PongPainter extends CustomPainter {
   final Paint _bottom;
   final Paint _ball;
 
-  static const Rect _field =
-      Rect.fromLTWH(0, 0, GameConfig.worldWidth, GameConfig.worldHeight);
+  static const Rect _field = Rect.fromLTWH(
+    0,
+    0,
+    GameConfig.worldWidth,
+    GameConfig.worldHeight,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {

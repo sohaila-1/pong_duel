@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../game/game_controller.dart';
-import '../net/online_controller.dart';
+import '../l10n/app_localizations.dart';
 import '../net/protocol.dart';
+import '../state/game_providers.dart';
 import 'game_screen.dart';
+import 'language_selector.dart';
 
 /// Écran d'accueil : choix entre partie locale et partie en ligne.
 class HomeScreen extends StatefulWidget {
@@ -17,9 +18,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   // Dans un navigateur, le serveur est en général sur la machine qui
   // héberge la page.
-  final TextEditingController _address =
-      TextEditingController(text: kIsWeb ? Uri.base.host : 'localhost');
-  String? _addressError;
+  final TextEditingController _address = TextEditingController(
+    text: kIsWeb ? Uri.base.host : 'localhost',
+  );
+  bool _isAddressInvalid = false;
 
   @override
   void dispose() {
@@ -27,26 +29,25 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _playLocal() => _open(GameController()..start());
+  void _playLocal() => _open(GameSession());
 
   void _playOnline() {
     final host = _address.text.trim();
     final uri = Uri.tryParse('ws://$host:${Protocol.port}');
     final isValid = uri != null && uri.host.isNotEmpty;
-    setState(() => _addressError = isValid ? null : 'Adresse invalide');
-    if (isValid) _open(OnlineController(uri));
+    setState(() => _isAddressInvalid = !isValid);
+    if (isValid) _open(GameSession(serverUri: uri));
   }
 
-  void _open(GameController controller) {
+  void _open(GameSession session) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => GameScreen(controller: controller),
-      ),
+      MaterialPageRoute<void>(builder: (_) => GameScreen(session: session)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -65,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 40),
                   FilledButton(
                     onPressed: _playLocal,
-                    child: const Text('Jouer à 2 ici'),
+                    child: Text(texts.playLocal),
                   ),
                   const SizedBox(height: 40),
                   TextField(
@@ -73,16 +74,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     autocorrect: false,
                     keyboardType: TextInputType.url,
                     decoration: InputDecoration(
-                      labelText: 'Adresse du serveur',
-                      errorText: _addressError,
+                      labelText: texts.serverAddress,
+                      errorText: _isAddressInvalid
+                          ? texts.invalidAddress
+                          : null,
                       border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
                   FilledButton.tonal(
                     onPressed: _playOnline,
-                    child: const Text('Jouer en ligne'),
+                    child: Text(texts.playOnline),
                   ),
+                  const SizedBox(height: 40),
+                  const LanguageSelector(),
                 ],
               ),
             ),

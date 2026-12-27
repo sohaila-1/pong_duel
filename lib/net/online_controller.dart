@@ -40,9 +40,6 @@ class OnlineController extends GameController {
   @override
   PlayerSide get localSide => _side;
 
-  @override
-  bool get canPause => false;
-
   // --- Connexion ---
 
   Future<void> _connect() async {
@@ -179,8 +176,9 @@ class OnlineController extends GameController {
   }
 
   void _sendPaddle() {
-    final x =
-        _side == PlayerSide.top ? engine.topPaddleX : engine.bottomPaddleX;
+    final x = _side == PlayerSide.top
+        ? engine.topPaddleX
+        : engine.bottomPaddleX;
     if (x == _lastSentX) return;
     _lastSentX = x;
     _send({'type': Protocol.paddle, 'x': x});

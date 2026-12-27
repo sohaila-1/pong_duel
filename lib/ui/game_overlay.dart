@@ -1,85 +1,87 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../game/game_controller.dart';
 import '../game/game_phase.dart';
+import '../l10n/app_localizations.dart';
+import '../state/game_providers.dart';
 
 /// Menus affichés par-dessus le terrain, selon l'état de la partie.
-class GameOverlay extends StatelessWidget {
+class GameOverlay extends ConsumerWidget {
   const GameOverlay({
     super.key,
-    required this.controller,
+    required this.session,
     required this.onStart,
     required this.onPause,
     required this.onResume,
     required this.onQuit,
   });
 
-  final GameController controller;
+  final GameSession session;
   final VoidCallback onStart;
   final VoidCallback onPause;
   final VoidCallback onResume;
   final VoidCallback onQuit;
 
   @override
-  Widget build(BuildContext context) {
-    final quit = (label: 'Quitter', onPressed: onQuit);
-    return ValueListenableBuilder(
-      valueListenable: controller.phase,
-      builder: (context, phase, _) => switch (phase) {
-        Menu() => const SizedBox.shrink(),
-        Playing() => _buildCornerButton(),
-        Paused() => _Panel(
-            title: 'Pause',
-            actions: [(label: 'Reprendre', onPressed: onResume), quit],
-          ),
-        GameOver(:final winner) => _Panel(
-            title: _resultText(winner),
-            actions: [(label: 'Rejouer', onPressed: onStart), quit],
-          ),
-        Connecting() => _Panel(
-            title: 'Connexion au serveur…',
-            isLoading: true,
-            actions: [quit],
-          ),
-        WaitingOpponent() => _Panel(
-            title: "En attente d'un adversaire…",
-            isLoading: true,
-            actions: [quit],
-          ),
-        OpponentLost() => _Panel(
-            title: 'Adversaire déconnecté, on l\'attend…',
-            isLoading: true,
-            actions: [quit],
-          ),
-        ServerFull() => _Panel(
-            title: 'Il y a déjà deux joueurs sur ce serveur.',
-            actions: [quit],
-          ),
-      },
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (phase, localSide) = ref.watch(
+      hudProvider(session).select((hud) => (hud.phase, hud.localSide)),
     );
+    final texts = AppLocalizations.of(context);
+    final quit = (label: texts.quit, onPressed: onQuit);
+    return switch (phase) {
+      Menu() => const SizedBox.shrink(),
+      Playing() => _buildCornerButton(texts, isOnline: localSide != null),
+      Paused() => _Panel(
+        title: texts.pause,
+        actions: [(label: texts.resume, onPressed: onResume), quit],
+      ),
+      GameOver(:final winner) => _Panel(
+        title: _resultText(texts, winner, localSide),
+        actions: [(label: texts.playAgain, onPressed: onStart), quit],
+      ),
+      Connecting() => _Panel(
+        title: texts.connecting,
+        isLoading: true,
+        actions: [quit],
+      ),
+      WaitingOpponent() => _Panel(
+        title: texts.waitingOpponent,
+        isLoading: true,
+        actions: [quit],
+      ),
+      OpponentLost() => _Panel(
+        title: texts.opponentLost,
+        isLoading: true,
+        actions: [quit],
+      ),
+      ServerFull() => _Panel(title: texts.serverFull, actions: [quit]),
+    };
   }
 
   /// Pause en local, bouton quitter en ligne.
-  Widget _buildCornerButton() {
-    final canPause = controller.canPause;
+  Widget _buildCornerButton(AppLocalizations texts, {required bool isOnline}) {
     return Align(
       alignment: Alignment.centerRight,
       child: IconButton(
-        tooltip: canPause ? 'Pause' : 'Quitter',
-        icon: Icon(canPause ? Icons.pause : Icons.close),
-        onPressed: canPause ? onPause : onQuit,
+        tooltip: isOnline ? texts.quit : texts.pause,
+        icon: Icon(isOnline ? Icons.close : Icons.pause),
+        onPressed: isOnline ? onQuit : onPause,
       ),
     );
   }
 
-  String _resultText(PlayerSide winner) {
-    final localSide = controller.localSide;
+  String _resultText(
+    AppLocalizations texts,
+    PlayerSide winner,
+    PlayerSide? localSide,
+  ) {
     if (localSide != null) {
-      return winner == localSide ? 'Tu as gagné !' : 'Tu as perdu…';
+      return winner == localSide ? texts.youWin : texts.youLose;
     }
     return winner == PlayerSide.top
-        ? 'Le joueur du haut gagne !'
-        : 'Le joueur du bas gagne !';
+        ? texts.topPlayerWins
+        : texts.bottomPlayerWins;
   }
 }
 

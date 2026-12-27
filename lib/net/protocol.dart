@@ -81,16 +81,16 @@ class Snapshot {
   final int bottomScore;
 
   Map<String, dynamic> toJson() => {
-        'type': Protocol.state,
-        'status': status.name,
-        'winner': winner?.name,
-        'ballX': ballX,
-        'ballY': ballY,
-        'ballVx': ballVx,
-        'ballVy': ballVy,
-        'topPaddleX': topPaddleX,
-        'bottomPaddleX': bottomPaddleX,
-        'topScore': topScore,
-        'bottomScore': bottomScore,
-      };
+    'type': Protocol.state,
+    'status': status.name,
+    'winner': winner?.name,
+    'ballX': ballX,
+    'ballY': ballY,
+    'ballVx': ballVx,
+    'ballVy': ballVy,
+    'topPaddleX': topPaddleX,
+    'bottomPaddleX': bottomPaddleX,
+    'topScore': topScore,
+    'bottomScore': bottomScore,
+  };
 }

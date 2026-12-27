@@ -150,14 +150,19 @@ class PongEngine {
   /// Renvoie la balle. Plus elle touche loin du centre de la raquette,
   /// plus elle repart en biais. [directionY] : 1 vers le bas, -1 vers le haut.
   void _bounceOnPaddle(double paddleX, double paddleY, double directionY) {
-    final offset =
-        ((ballX - paddleX) / (GameConfig.paddleWidth / 2)).clamp(-1.0, 1.0);
-    _ballSpeed =
-        min(_ballSpeed * GameConfig.ballSpeedUp, GameConfig.ballMaxSpeed);
+    final offset = ((ballX - paddleX) / (GameConfig.paddleWidth / 2)).clamp(
+      -1.0,
+      1.0,
+    );
+    _ballSpeed = min(
+      _ballSpeed * GameConfig.ballSpeedUp,
+      GameConfig.ballMaxSpeed,
+    );
     _launchBall(offset * GameConfig.maxBounceAngle, directionY);
     // On replace la balle au bord de la raquette pour qu'elle n'y reste
     // pas coincée.
-    ballY = paddleY +
+    ballY =
+        paddleY +
         directionY * (GameConfig.paddleHeight / 2 + GameConfig.ballRadius);
   }
 
@@ -177,9 +182,7 @@ class PongEngine {
       phase = GameOver(scorer);
     } else {
       // La balle est servie vers le joueur qui vient de perdre le point.
-      _serve(
-        scorer == PlayerSide.top ? PlayerSide.bottom : PlayerSide.top,
-      );
+      _serve(scorer == PlayerSide.top ? PlayerSide.bottom : PlayerSide.top);
     }
   }
 
@@ -193,7 +196,7 @@ class PongEngine {
   }
 
   double _clampPaddle(double x) => x.clamp(
-        GameConfig.paddleWidth / 2,
-        GameConfig.worldWidth - GameConfig.paddleWidth / 2,
-      );
+    GameConfig.paddleWidth / 2,
+    GameConfig.worldWidth - GameConfig.paddleWidth / 2,
+  );
 }

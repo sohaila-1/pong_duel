@@ -8,9 +8,9 @@ import 'package:pong_duel/server/pong_server.dart';
 /// Faux joueur, connecté au vrai serveur.
 class TestPlayer {
   TestPlayer._(this._socket)
-      : _messages = _socket
-            .map((data) => jsonDecode(data as String) as Map<String, dynamic>)
-            .asBroadcastStream();
+    : _messages = _socket
+          .map((data) => jsonDecode(data as String) as Map<String, dynamic>)
+          .asBroadcastStream();
 
   final WebSocket _socket;
   final Stream<Map<String, dynamic>> _messages;
@@ -31,8 +31,7 @@ class TestPlayer {
 
   Future<Map<String, dynamic>> _next(
     bool Function(Map<String, dynamic>) matches,
-  ) =>
-      _messages.firstWhere(matches).timeout(const Duration(seconds: 5));
+  ) => _messages.firstWhere(matches).timeout(const Duration(seconds: 5));
 
   Future<void> close() => _socket.close();
 }

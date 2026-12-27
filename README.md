@@ -25,7 +25,9 @@ serveur. Les appareils doivent être sur le même Wi-Fi.
 | Dossier | Rôle |
 |---|---|
 | `lib/game` | Moteur, réglages et états du jeu |
+| `lib/state` | Providers Riverpod : partie, affichage, langue |
 | `lib/ui` | Écrans, menus et dessin |
+| `lib/l10n` | Textes en français et en anglais |
 | `lib/net` | Messages réseau et partie en ligne |
 | `lib/server`, `bin` | Serveur WebSocket |
 

@@ -1,28 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../game/game_config.dart';
 import '../game/game_controller.dart';
 import '../game/game_phase.dart';
+import '../state/game_providers.dart';
 import 'game_overlay.dart';
 import 'pong_painter.dart';
 import 'score_view.dart';
 
 /// Écran de jeu : boucle de jeu, contrôles et affichage.
-class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.controller});
+class GameScreen extends ConsumerStatefulWidget {
+  const GameScreen({super.key, required this.session});
 
-  /// Partie locale ou en ligne. L'écran la ferme quand on le quitte.
-  final GameController controller;
+  /// Partie locale ou en ligne à afficher.
+  final GameSession session;
 
   @override
-  State<GameScreen> createState() => _GameScreenState();
+  ConsumerState<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen>
+class _GameScreenState extends ConsumerState<GameScreen>
     with SingleTickerProviderStateMixin {
-  late final GameController _controller = widget.controller;
+  late final GameController _controller = ref.read(
+    gameControllerProvider(widget.session),
+  );
   final FocusNode _focusNode = FocusNode();
 
   /// Associe chaque doigt posé à la raquette qu'il contrôle.
@@ -45,7 +49,6 @@ class _GameScreenState extends State<GameScreen>
     _ticker.dispose();
     _lifecycle.dispose();
     _focusNode.dispose();
-    _controller.dispose();
     super.dispose();
   }
 
@@ -112,8 +115,11 @@ class _GameScreenState extends State<GameScreen>
     if ((_controller.localSide ?? keySide) == PlayerSide.top) {
       engine.topDirection = _direction(event, direction, engine.topDirection);
     } else {
-      engine.bottomDirection =
-          _direction(event, direction, engine.bottomDirection);
+      engine.bottomDirection = _direction(
+        event,
+        direction,
+        engine.bottomDirection,
+      );
     }
     return KeyEventResult.handled;
   }
@@ -140,9 +146,9 @@ class _GameScreenState extends State<GameScreen>
                 fit: StackFit.expand,
                 children: [
                   _buildField(context),
-                  ScoreView(controller: _controller),
+                  ScoreView(session: widget.session),
                   GameOverlay(
-                    controller: _controller,
+                    session: widget.session,
                     onStart: _start,
                     onPause: _controller.pause,
                     onResume: _resume,

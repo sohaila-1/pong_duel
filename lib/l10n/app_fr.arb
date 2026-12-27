@@ -1,0 +1,20 @@
+{
+  "@@locale": "fr",
+  "language": "Langue",
+  "playLocal": "Jouer à 2 ici",
+  "playOnline": "Jouer en ligne",
+  "serverAddress": "Adresse du serveur",
+  "invalidAddress": "Adresse invalide",
+  "pause": "Pause",
+  "resume": "Reprendre",
+  "quit": "Quitter",
+  "playAgain": "Rejouer",
+  "connecting": "Connexion au serveur…",
+  "waitingOpponent": "En attente d'un adversaire…",
+  "opponentLost": "Adversaire déconnecté, on l'attend…",
+  "serverFull": "Il y a déjà deux joueurs sur ce serveur.",
+  "youWin": "Tu as gagné !",
+  "youLose": "Tu as perdu…",
+  "topPlayerWins": "Le joueur du haut gagne !",
+  "bottomPlayerWins": "Le joueur du bas gagne !"
+}
