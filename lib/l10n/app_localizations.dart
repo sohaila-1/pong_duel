@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get language;
 
+  /// No description provided for @sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get sounds;
+
   /// No description provided for @playLocal.
   ///
   /// In en, this message translates to:

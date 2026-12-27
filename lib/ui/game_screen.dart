@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../game/game_config.dart';
+import '../audio/sound_player.dart';
 import '../game/game_controller.dart';
+import '../game/game_event.dart';
 import '../game/game_phase.dart';
+import '../input/gamepad_input.dart';
 import '../state/game_providers.dart';
+import '../state/sound_provider.dart';
 import 'game_overlay.dart';
 import 'pong_painter.dart';
 import 'score_view.dart';
@@ -34,6 +40,8 @@ class _GameScreenState extends ConsumerState<GameScreen>
 
   late final Ticker _ticker;
   late final AppLifecycleListener _lifecycle;
+  late final StreamSubscription<GameEvent> _events;
+  late final GamepadInput _gamepads;
   Duration _lastElapsed = Duration.zero;
 
   @override
@@ -42,12 +50,19 @@ class _GameScreenState extends ConsumerState<GameScreen>
     _ticker = createTicker(_onTick)..start();
     // Pause automatique si l'application passe en arrière-plan.
     _lifecycle = AppLifecycleListener(onHide: _controller.pause);
+    _events = _controller.events.listen(_onGameEvent);
+    _gamepads = GamepadInput(
+      onMove: _controller.steer,
+      onStart: _onGamepadStart,
+    );
   }
 
   @override
   void dispose() {
     _ticker.dispose();
     _lifecycle.dispose();
+    _events.cancel();
+    _gamepads.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -57,6 +72,47 @@ class _GameScreenState extends ConsumerState<GameScreen>
     final dt = (elapsed - _lastElapsed).inMicroseconds / 1000000;
     _lastElapsed = elapsed;
     _controller.tick(dt);
+  }
+
+  /// Accompagne chaque événement d'un son et d'une vibration plus ou moins
+  /// forte selon son importance.
+  void _onGameEvent(GameEvent event) {
+    switch (event) {
+      case WallBounce():
+        _playSound(GameSound.wall);
+      case PaddleHit(:final side):
+        _playSound(GameSound.paddle);
+        // En ligne, on ne vibre que pour sa propre raquette.
+        if ((_controller.localSide ?? side) == side) {
+          HapticFeedback.lightImpact();
+        }
+      case PointScored():
+        _playSound(GameSound.point);
+        HapticFeedback.mediumImpact();
+      case GameWon():
+        _playSound(GameSound.win);
+        HapticFeedback.heavyImpact();
+    }
+  }
+
+  void _playSound(GameSound sound) {
+    if (ref.read(soundEnabledProvider)) {
+      ref.read(soundPlayerProvider).play(sound);
+    }
+  }
+
+  /// Bouton Start : pause, reprise ou nouvelle partie.
+  void _onGamepadStart() {
+    switch (_controller.phase.value) {
+      case Playing():
+        _controller.pause();
+      case Paused():
+        _resume();
+      case GameOver():
+        _start();
+      default:
+        break;
+    }
   }
 
   void _start() {

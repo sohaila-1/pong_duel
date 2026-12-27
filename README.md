@@ -25,6 +25,8 @@ serveur. Les appareils doivent être sur le même Wi-Fi.
 | Dossier | Rôle |
 |---|---|
 | `lib/game` | Moteur, réglages et états du jeu |
+| `lib/audio` | Bruitages préchargés |
+| `lib/input` | Manettes |
 | `lib/state` | Providers Riverpod : partie, affichage, langue |
 | `lib/ui` | Écrans, menus et dessin |
 | `lib/l10n` | Textes en français et en anglais |
@@ -37,13 +39,14 @@ gelée et le joueur a 15 secondes pour revenir, grâce à un jeton.
 
 ## Contrôles
 
-| Joueur | Tactile | Clavier (AZERTY) |
-|---|---|---|
-| Haut | Glisser dans la moitié haute | Q / D |
-| Bas | Glisser dans la moitié basse | Flèches gauche / droite |
+| Joueur | Tactile | Clavier (AZERTY) | Manette |
+|---|---|---|---|
+| Haut | Glisser dans la moitié haute | Q / D | 2e manette |
+| Bas | Glisser dans la moitié basse | Flèches gauche / droite | 1re manette |
 
 En ligne, chacun voit sa raquette en bas et peut utiliser toutes ces touches.
 
+À la manette, on joue au stick gauche ou à la croix, et Start met en pause.
 Échap met le jeu en pause (partie locale seulement). Le premier à 7 points gagne.
 
 ## Tests

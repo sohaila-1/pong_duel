@@ -13,6 +13,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'Language';
 
   @override
+  String get sounds => 'Sounds';
+
+  @override
   String get playLocal => '2 players here';
 
   @override

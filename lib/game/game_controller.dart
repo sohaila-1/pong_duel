@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import 'game_event.dart';
 import 'game_phase.dart';
 import 'pong_engine.dart';
 
@@ -18,12 +21,30 @@ class GameController extends ChangeNotifier {
     bottom: 0,
   ));
 
+  final GameEventDetector _detector = GameEventDetector();
+  final StreamController<GameEvent> _events = StreamController.broadcast();
+
+  /// Rebonds, points et victoires, pour les sons et les vibrations.
+  Stream<GameEvent> get events => _events.stream;
+
   /// Raquette contrôlée par cet appareil, ou `null` s'il contrôle les deux.
   PlayerSide? get localSide => null;
 
   /// En ligne, le joueur du haut voit le terrain retourné : chacun a donc
   /// sa raquette en bas de son écran.
   bool get isFlipped => localSide == PlayerSide.top;
+
+  /// Dirige une raquette : -1 vers la gauche de l'écran, 1 vers la droite.
+  void steer(PlayerSide player, double direction) {
+    if (engine.phase is! Playing) return;
+    final worldDirection = isFlipped ? -direction : direction;
+    // En ligne, toutes les commandes vont à la raquette de cet appareil.
+    if ((localSide ?? player) == PlayerSide.top) {
+      engine.topDirection = worldDirection;
+    } else {
+      engine.bottomDirection = worldDirection;
+    }
+  }
 
   void tick(double dt) {
     if (engine.phase is! Playing) return;
@@ -54,11 +75,14 @@ class GameController extends ChangeNotifier {
         score.value.bottom != engine.bottomScore) {
       score.value = (top: engine.topScore, bottom: engine.bottomScore);
     }
+    final event = _detector.detect(engine);
+    if (event != null) _events.add(event);
     notifyListeners();
   }
 
   @override
   void dispose() {
+    _events.close();
     phase.dispose();
     score.dispose();
     super.dispose();

@@ -1,6 +1,7 @@
 {
   "@@locale": "en",
   "language": "Language",
+  "sounds": "Sounds",
   "playLocal": "2 players here",
   "playOnline": "Play online",
   "serverAddress": "Server address",

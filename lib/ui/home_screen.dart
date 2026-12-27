@@ -1,27 +1,37 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../net/protocol.dart';
 import '../state/game_providers.dart';
+import '../state/sound_provider.dart';
 import 'game_screen.dart';
 import 'language_selector.dart';
+import 'sound_switch.dart';
 
 /// Écran d'accueil : choix entre partie locale et partie en ligne.
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   // Dans un navigateur, le serveur est en général sur la machine qui
   // héberge la page.
   final TextEditingController _address = TextEditingController(
     text: kIsWeb ? Uri.base.host : 'localhost',
   );
   bool _isAddressInvalid = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Précharge les sons avant la première partie.
+    ref.read(soundPlayerProvider);
+  }
 
   @override
   void dispose() {
@@ -88,6 +98,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 40),
                   const LanguageSelector(),
+                  const SizedBox(height: 12),
+                  const SoundSwitch(),
                 ],
               ),
             ),

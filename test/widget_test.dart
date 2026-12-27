@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pong_duel/audio/sound_player.dart';
 import 'package:pong_duel/main.dart';
 import 'package:pong_duel/state/locale_provider.dart';
+import 'package:pong_duel/state/sound_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Remplace le vrai lecteur, indisponible pendant les tests.
+class SilentSoundPlayer extends SoundPlayer {
+  @override
+  void play(GameSound sound) {}
+}
 
 Future<SharedPreferences> pumpApp(
   WidgetTester tester, {
@@ -13,7 +21,10 @@ Future<SharedPreferences> pumpApp(
   final preferences = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        soundPlayerProvider.overrideWithValue(SilentSoundPlayer()),
+      ],
       child: const PongApp(),
     ),
   );
@@ -59,5 +70,15 @@ void main() {
     await tester.tap(find.text('Play online'));
     await tester.pumpAndSettle();
     expect(find.text('Invalid address'), findsOneWidget);
+  });
+
+  testWidgets('on peut couper le son, et le choix est enregistré', (
+    tester,
+  ) async {
+    final preferences = await pumpApp(tester, language: 'fr');
+    await tester.ensureVisible(find.text('Sons'));
+    await tester.tap(find.text('Sons'));
+    await tester.pumpAndSettle();
+    expect(preferences.getBool('sound_enabled'), isFalse);
   });
 }
