@@ -9,6 +9,19 @@ flutter pub get
 flutter run
 ```
 
+## Installer sur un iPhone
+
+Il faut un Mac avec Xcode, et un compte Apple (gratuit).
+
+1. Brancher l'iPhone et activer le mode développeur : Réglages >
+   Confidentialité et sécurité > Mode développeur.
+2. Ouvrir `ios/Runner.xcworkspace` dans Xcode, puis choisir son équipe dans
+   Runner > Signing & Capabilities.
+3. Lancer `flutter run --release` et choisir l'iPhone.
+
+Au premier lancement, accepter l'accès au réseau local : il sert à joindre le
+serveur de jeu.
+
 ## Jouer en réseau
 
 Un ordinateur lance le serveur :
