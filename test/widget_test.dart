@@ -95,4 +95,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(preferences.getBool('tilt_enabled'), isFalse);
   });
+
+  testWidgets('en solo, on peut mettre en pause', (tester) async {
+    await pumpApp(tester, language: 'fr');
+    await tester.tap(find.text('Jouer contre l\'ordinateur'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pump();
+    expect(find.text('Reprendre'), findsOneWidget);
+  });
 }

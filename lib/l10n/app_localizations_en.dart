@@ -19,6 +19,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tiltControls => 'Tilt to play';
 
   @override
+  String get playSolo => 'Play against the computer';
+
+  @override
   String get playLocal => '2 players here';
 
   @override

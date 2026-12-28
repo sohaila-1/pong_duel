@@ -3,6 +3,7 @@
   "language": "Langue",
   "sounds": "Sons",
   "tiltControls": "Incliner pour jouer",
+  "playSolo": "Jouer contre l'ordinateur",
   "playLocal": "Jouer à 2 ici",
   "playOnline": "Jouer en ligne",
   "serverAddress": "Adresse du serveur",

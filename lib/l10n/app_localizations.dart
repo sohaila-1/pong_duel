@@ -116,6 +116,12 @@ abstract class AppLocalizations {
   /// **'Tilt to play'**
   String get tiltControls;
 
+  /// No description provided for @playSolo.
+  ///
+  /// In en, this message translates to:
+  /// **'Play against the computer'**
+  String get playSolo;
+
   /// No description provided for @playLocal.
   ///
   /// In en, this message translates to:

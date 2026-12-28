@@ -12,7 +12,7 @@ import 'language_selector.dart';
 import 'sound_switch.dart';
 import 'tilt_switch.dart';
 
-/// Écran d'accueil : choix entre partie locale et partie en ligne.
+/// Écran d'accueil : choix du type de partie.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -40,6 +40,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _address.dispose();
     super.dispose();
   }
+
+  void _playSolo() => _open(GameSession(isSolo: true));
 
   void _playLocal() => _open(GameSession());
 
@@ -76,6 +78,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 40),
+                  FilledButton(
+                    onPressed: _playSolo,
+                    child: Text(texts.playSolo),
+                  ),
+                  const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _playLocal,
                     child: Text(texts.playLocal),
