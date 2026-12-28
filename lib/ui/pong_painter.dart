@@ -1,30 +1,58 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../game/game_config.dart';
 import '../game/game_controller.dart';
 import '../game/pong_engine.dart';
+import 'camera.dart';
+import 'sparks.dart';
+import 'sprite_atlas.dart';
+import 'sprite_batch.dart';
 
 /// Dessine l'état du moteur, sans jamais le modifier.
 class PongPainter extends CustomPainter {
-  PongPainter({required this.controller, required this.colors})
-    : _background = Paint()..color = colors.surfaceContainerHighest,
-      _line = Paint()
-        ..color = colors.outlineVariant
-        ..strokeWidth = 6,
-      _top = Paint()..color = colors.tertiary,
-      _bottom = Paint()..color = colors.primary,
-      _ball = Paint()..color = colors.onSurface,
-      super(repaint: controller);
+  PongPainter({
+    required this.controller,
+    required this.camera,
+    required this.sparks,
+    required this.atlas,
+    required this.colors,
+  }) : _outside = Paint()..color = colors.surfaceDim,
+       _background = Paint()..color = colors.surfaceContainerHighest,
+       _line = Paint()
+         ..color = colors.outlineVariant
+         ..strokeWidth = 6,
+       _sparkColor = colors.primary.toARGB32() & 0x00FFFFFF,
+       _sprites = SpriteBatch(atlas, [
+         for (var i = 0; i < Sparks.count; i++) SpriteAtlas.spark,
+         SpriteAtlas.paddle,
+         SpriteAtlas.paddle,
+         SpriteAtlas.ball,
+       ]),
+       super(repaint: controller) {
+    _sprites.colors[_top] = colors.tertiary.toARGB32();
+    _sprites.colors[_bottom] = colors.primary.toARGB32();
+    _sprites.colors[_ball] = colors.onSurface.toARGB32();
+  }
 
   final GameController controller;
+  final Camera camera;
+  final Sparks sparks;
+  final ui.Image atlas;
   final ColorScheme colors;
 
-  // Les Paint sont créés une seule fois, pas à chaque image.
+  // Tout est créé une seule fois ici, pas à chaque image.
+  final Paint _outside;
   final Paint _background;
   final Paint _line;
-  final Paint _top;
-  final Paint _bottom;
-  final Paint _ball;
+  final int _sparkColor;
+  final SpriteBatch _sprites;
+
+  // Place de chaque sprite : les étincelles d'abord, donc derrière le reste.
+  static const int _top = Sparks.count;
+  static const int _bottom = Sparks.count + 1;
+  static const int _ball = Sparks.count + 2;
 
   static const Rect _field = Rect.fromLTWH(
     0,
@@ -32,51 +60,45 @@ class PongPainter extends CustomPainter {
     GameConfig.worldWidth,
     GameConfig.worldHeight,
   );
+  static const Offset _lineStart = Offset(0, GameConfig.worldHeight / 2);
+  static const Offset _lineEnd = Offset(
+    GameConfig.worldWidth,
+    GameConfig.worldHeight / 2,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Bords visibles autour du terrain.
+    canvas.drawPaint(_outside);
     // Passage des unités monde (900 x 1600) aux pixels de l'écran.
-    canvas.clipRect(Offset.zero & size);
-    canvas.scale(
-      size.width / GameConfig.worldWidth,
-      size.height / GameConfig.worldHeight,
-    );
+    camera.applyTo(canvas, size, isFlipped: controller.isFlipped);
 
-    if (controller.isFlipped) {
-      // Demi-tour : le joueur en ligne du haut voit sa raquette en bas.
-      canvas.translate(GameConfig.worldWidth, GameConfig.worldHeight);
-      canvas.scale(-1, -1);
-    }
-
-    final engine = controller.engine;
     canvas.drawRect(_field, _background);
-    canvas.drawLine(_field.centerLeft, _field.centerRight, _line);
-    _drawPaddle(canvas, engine.topPaddleX, PongEngine.topPaddleY, _top);
-    _drawPaddle(
-      canvas,
-      engine.bottomPaddleX,
-      PongEngine.bottomPaddleY,
-      _bottom,
-    );
-    canvas.drawCircle(
-      Offset(engine.ballX, engine.ballY),
-      GameConfig.ballRadius,
-      _ball,
-    );
+    canvas.drawLine(_lineStart, _lineEnd, _line);
+    _placeSprites();
+    _sprites.draw(canvas);
   }
 
-  void _drawPaddle(Canvas canvas, double x, double y, Paint paint) {
-    canvas.drawRect(
-      Rect.fromCenter(
-        center: Offset(x, y),
-        width: GameConfig.paddleWidth,
-        height: GameConfig.paddleHeight,
-      ),
-      paint,
-    );
+  void _placeSprites() {
+    const scale = SpriteAtlas.unitsPerPixel;
+    for (var i = 0; i < Sparks.count; i++) {
+      // Une étincelle rétrécit et devient transparente en s'éteignant.
+      final strength = sparks.strength(i);
+      _sprites.place(i, sparks.x(i), sparks.y(i), strength * scale);
+      _sprites.colors[i] = (strength * 255).round() << 24 | _sparkColor;
+    }
+    final engine = controller.engine;
+    _sprites
+      ..place(_top, engine.topPaddleX, PongEngine.topPaddleY, scale)
+      ..place(_bottom, engine.bottomPaddleX, PongEngine.bottomPaddleY, scale)
+      ..place(_ball, engine.ballX, engine.ballY, scale);
   }
 
   @override
   bool shouldRepaint(PongPainter oldDelegate) =>
-      oldDelegate.controller != controller || oldDelegate.colors != colors;
+      oldDelegate.controller != controller ||
+      oldDelegate.camera != camera ||
+      oldDelegate.sparks != sparks ||
+      oldDelegate.atlas != atlas ||
+      oldDelegate.colors != colors;
 }
