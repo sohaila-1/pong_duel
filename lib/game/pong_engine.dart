@@ -58,7 +58,11 @@ class PongEngine {
   }
 
   void resume() {
-    if (phase is Paused) phase = const Playing();
+    if (phase is! Paused) return;
+    // Une commande relâchée pendant la pause ne doit pas rester active.
+    topDirection = 0;
+    bottomDirection = 0;
+    phase = const Playing();
   }
 
   void backToMenu() => phase = const Menu();
