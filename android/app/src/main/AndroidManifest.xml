@@ -2,7 +2,7 @@
     <!-- Nécessaire pour jouer en ligne avec la version release. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="pong_duel"
+        android:label="Pong Duel"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

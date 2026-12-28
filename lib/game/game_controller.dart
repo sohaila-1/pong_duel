@@ -38,7 +38,7 @@ class GameController extends ChangeNotifier {
   void steer(PlayerSide player, double direction) {
     if (engine.phase is! Playing) return;
     final worldDirection = isFlipped ? -direction : direction;
-    // En ligne, toutes les commandes vont à la raquette de cet appareil.
+    // En ligne ou en solo, toutes les commandes vont à la même raquette.
     if ((localSide ?? player) == PlayerSide.top) {
       engine.topDirection = worldDirection;
     } else {
