@@ -2,15 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../game/game_controller.dart';
 import '../game/game_phase.dart';
+import '../game/solo_controller.dart';
 import '../net/online_controller.dart';
 
-/// Une partie, locale si [serverUri] est `null`, en ligne sinon.
+/// Une partie : en ligne si [serverUri] est donné, contre l'ordinateur si
+/// [isSolo] est vrai, à deux sur le même écran sinon.
 ///
 /// Chaque objet est unique : relancer une partie crée un nouveau contrôleur.
 class GameSession {
-  GameSession({this.serverUri});
+  GameSession({this.serverUri, this.isSolo = false});
 
   final Uri? serverUri;
+  final bool isSolo;
+
+  bool get isOnline => serverUri != null;
 }
 
 /// Crée le contrôleur d'une partie, et le ferme quand on quitte l'écran.
@@ -18,7 +23,7 @@ final gameControllerProvider = Provider.autoDispose
     .family<GameController, GameSession>((ref, session) {
       final uri = session.serverUri;
       final controller = uri == null
-          ? (GameController()..start())
+          ? ((session.isSolo ? SoloController() : GameController())..start())
           : OnlineController(uri);
       ref.onDispose(controller.dispose);
       return controller;

@@ -31,7 +31,7 @@ class GameOverlay extends ConsumerWidget {
     final quit = (label: texts.quit, onPressed: onQuit);
     return switch (phase) {
       Menu() => const SizedBox.shrink(),
-      Playing() => _buildCornerButton(texts, isOnline: localSide != null),
+      Playing() => _buildCornerButton(texts, isOnline: session.isOnline),
       Paused() => _Panel(
         title: texts.pause,
         actions: [(label: texts.resume, onPressed: onResume), quit],
@@ -59,7 +59,7 @@ class GameOverlay extends ConsumerWidget {
     };
   }
 
-  /// Pause en local, bouton quitter en ligne.
+  /// Pause sur cet appareil, bouton quitter en ligne.
   Widget _buildCornerButton(AppLocalizations texts, {required bool isOnline}) {
     return Align(
       alignment: Alignment.centerRight,

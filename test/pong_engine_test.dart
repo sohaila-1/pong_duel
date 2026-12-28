@@ -80,6 +80,16 @@ void main() {
     expect((phase as GameOver).winner, PlayerSide.top);
   });
 
+  test('la reprise annule les commandes d\'avant la pause', () {
+    final engine = readyEngine()
+      ..bottomDirection = 1
+      ..pause()
+      ..resume();
+    final x = engine.bottomPaddleX;
+    engine.update(0.05);
+    expect(engine.bottomPaddleX, x);
+  });
+
   test('rien ne bouge pendant la pause', () {
     final engine = readyEngine()..pause();
     final y = engine.ballY;

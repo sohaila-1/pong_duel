@@ -42,6 +42,7 @@ dependencies:
   intl: any
   audioplayers: ^6.8.1
   gamepads: ^0.1.16
+  sensors_plus: ^7.1.1
 
 dev_dependencies:
   flutter_test:

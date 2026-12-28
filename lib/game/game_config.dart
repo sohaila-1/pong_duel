@@ -30,6 +30,16 @@ abstract final class GameConfig {
 
   static const int winningScore = 7;
 
+  /// Vitesse de l'ordinateur, par rapport à celle d'un joueur au clavier.
+  static const double computerSpeed = 0.6;
+
+  /// Erreur maximale quand l'ordinateur vise. Au-delà d'environ 130 (une
+  /// demi-raquette et le rayon de la balle), il rate.
+  static const double computerAimError = 160;
+
+  /// Distance à partir de laquelle l'ordinateur ralentit.
+  static const double computerSlowDistance = 40;
+
   /// La logique avance toujours par pas de 1/120 s.
   static const double fixedStep = 1 / 120;
 
