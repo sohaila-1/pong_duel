@@ -15,6 +15,7 @@ import '../input/tilt_input.dart';
 import '../state/game_providers.dart';
 import '../state/sound_provider.dart';
 import '../state/tilt_provider.dart';
+import 'camera.dart';
 import 'game_overlay.dart';
 import 'pong_painter.dart';
 import 'score_view.dart';
@@ -39,9 +40,11 @@ class _GameScreenState extends ConsumerState<GameScreen>
   );
   final FocusNode _focusNode = FocusNode();
   final Sparks _sparks = Sparks();
+  final Camera _camera = Camera();
 
-  /// Associe chaque doigt posé à la raquette qu'il contrôle.
-  final Map<int, PlayerSide> _pointers = {};
+  /// Raquette contrôlée par chaque doigt posé, et position du doigt : de 0
+  /// (bord gauche de l'écran) à 1 (bord droit).
+  final Map<int, ({PlayerSide side, double screenX})> _pointers = {};
 
   late final Ticker _ticker;
   late final AppLifecycleListener _lifecycle;
@@ -81,7 +84,12 @@ class _GameScreenState extends ConsumerState<GameScreen>
   void _onTick(Duration elapsed) {
     final dt = (elapsed - _lastElapsed).inMicroseconds / 1000000;
     _lastElapsed = elapsed;
-    if (_controller.phase.value is Playing) _sparks.update(dt);
+    if (_controller.phase.value is Playing) {
+      final engine = _controller.engine;
+      _sparks.update(dt);
+      _camera.update(dt, engine.ballX, engine.ballY);
+      _followFingers();
+    }
     _controller.tick(dt);
   }
 
@@ -103,6 +111,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
           HapticFeedback.lightImpact();
         }
       case PointScored():
+        _camera.shake();
         _playSound(GameSound.point);
         HapticFeedback.mediumImpact();
       case GameWon():
@@ -121,7 +130,8 @@ class _GameScreenState extends ConsumerState<GameScreen>
   /// Un doigt posé sur cette raquette est prioritaire.
   void _onTilt(double direction) {
     final side = _controller.localSide ?? PlayerSide.bottom;
-    _controller.steer(side, _pointers.containsValue(side) ? 0 : direction);
+    final isTouched = _pointers.values.any((finger) => finger.side == side);
+    _controller.steer(side, isTouched ? 0 : direction);
   }
 
   /// Bouton Start : pause, reprise ou nouvelle partie.
@@ -140,6 +150,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
 
   void _start() {
     _sparks.clear();
+    _camera.reset();
     _controller.start();
     _focusNode.requestFocus();
   }
@@ -156,19 +167,32 @@ class _GameScreenState extends ConsumerState<GameScreen>
         ? PlayerSide.top
         : PlayerSide.bottom;
     // En ligne, on contrôle sa raquette où que l'on touche.
-    _pointers[event.pointer] = _controller.localSide ?? touchedSide;
-    _movePaddle(event, size);
+    _setFinger(event, size, _controller.localSide ?? touchedSide);
   }
 
-  void _movePaddle(PointerEvent event, Size size) {
-    final side = _pointers[event.pointer];
-    if (side == null) return;
-    // Conversion écran -> monde.
-    final x = event.localPosition.dx / size.width * GameConfig.worldWidth;
-    _controller.engine.movePaddleTo(
-      side,
-      _controller.isFlipped ? GameConfig.worldWidth - x : x,
+  void _onPointerMove(PointerMoveEvent event, Size size) {
+    final finger = _pointers[event.pointer];
+    if (finger != null) _setFinger(event, size, finger.side);
+  }
+
+  void _setFinger(PointerEvent event, Size size, PlayerSide side) {
+    _pointers[event.pointer] = (
+      side: side,
+      screenX: event.localPosition.dx / size.width,
     );
+    _followFingers();
+  }
+
+  /// Place les raquettes sous les doigts. Appelé aussi à chaque image : si la
+  /// caméra bouge, la raquette reste sous un doigt immobile.
+  void _followFingers() {
+    if (_pointers.isEmpty) return;
+    for (final (:side, :screenX) in _pointers.values) {
+      _controller.engine.movePaddleTo(
+        side,
+        _camera.screenToWorldX(screenX, isFlipped: _controller.isFlipped),
+      );
+    }
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -250,16 +274,19 @@ class _GameScreenState extends ConsumerState<GameScreen>
         return Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: (event) => _onPointerDown(event, size),
-          onPointerMove: (event) => _movePaddle(event, size),
+          onPointerMove: (event) => _onPointerMove(event, size),
           onPointerUp: (event) => _pointers.remove(event.pointer),
           onPointerCancel: (event) => _pointers.remove(event.pointer),
           child: RepaintBoundary(
-            child: CustomPaint(
-              painter: PongPainter(
-                controller: _controller,
-                sparks: _sparks,
-                atlas: ref.watch(spriteAtlasProvider),
-                colors: Theme.of(context).colorScheme,
+            child: ClipRect(
+              child: CustomPaint(
+                painter: PongPainter(
+                  controller: _controller,
+                  camera: _camera,
+                  sparks: _sparks,
+                  atlas: ref.watch(spriteAtlasProvider),
+                  colors: Theme.of(context).colorScheme,
+                ),
               ),
             ),
           ),

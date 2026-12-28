@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pong_duel/audio/sound_player.dart';
 import 'package:pong_duel/main.dart';
+import 'package:pong_duel/state/game_providers.dart';
 import 'package:pong_duel/state/locale_provider.dart';
 import 'package:pong_duel/state/sound_provider.dart';
+import 'package:pong_duel/ui/game_screen.dart';
+import 'package:pong_duel/ui/score_view.dart';
 import 'package:pong_duel/ui/sprite_atlas.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -116,5 +119,23 @@ void main() {
     await tester.tap(find.byTooltip('Pause'));
     await tester.pump();
     expect(find.text('Reprendre'), findsOneWidget);
+  });
+
+  testWidgets('une tape rapide place la raquette', (tester) async {
+    await pumpApp(tester, language: 'fr');
+    await tester.tap(find.text('Jouer contre l\'ordinateur'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    final screen = tester.state<ConsumerState<GameScreen>>(
+      find.byType(GameScreen),
+    );
+    final engine = screen.ref
+        .read(gameControllerProvider(screen.widget.session))
+        .engine;
+    final field = tester.getRect(find.byType(ScoreView));
+    await tester.tapAt(field.topLeft + field.size.bottomRight(Offset.zero) / 4);
+    // Un quart de l'écran, avec la marge de la caméra (30) et son décalage.
+    expect(engine.bottomPaddleX, closeTo(210, 20));
   });
 }

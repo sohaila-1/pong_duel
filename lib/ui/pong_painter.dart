@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../game/game_config.dart';
 import '../game/game_controller.dart';
 import '../game/pong_engine.dart';
+import 'camera.dart';
 import 'sparks.dart';
 import 'sprite_atlas.dart';
 import 'sprite_batch.dart';
@@ -13,10 +14,12 @@ import 'sprite_batch.dart';
 class PongPainter extends CustomPainter {
   PongPainter({
     required this.controller,
+    required this.camera,
     required this.sparks,
     required this.atlas,
     required this.colors,
-  }) : _background = Paint()..color = colors.surfaceContainerHighest,
+  }) : _outside = Paint()..color = colors.surfaceDim,
+       _background = Paint()..color = colors.surfaceContainerHighest,
        _line = Paint()
          ..color = colors.outlineVariant
          ..strokeWidth = 6,
@@ -34,11 +37,13 @@ class PongPainter extends CustomPainter {
   }
 
   final GameController controller;
+  final Camera camera;
   final Sparks sparks;
   final ui.Image atlas;
   final ColorScheme colors;
 
   // Tout est créé une seule fois ici, pas à chaque image.
+  final Paint _outside;
   final Paint _background;
   final Paint _line;
   final int _sparkColor;
@@ -63,18 +68,10 @@ class PongPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Bords visibles autour du terrain.
+    canvas.drawPaint(_outside);
     // Passage des unités monde (900 x 1600) aux pixels de l'écran.
-    canvas.scale(
-      size.width / GameConfig.worldWidth,
-      size.height / GameConfig.worldHeight,
-    );
-    canvas.clipRect(_field);
-
-    if (controller.isFlipped) {
-      // Demi-tour : le joueur en ligne du haut voit sa raquette en bas.
-      canvas.translate(GameConfig.worldWidth, GameConfig.worldHeight);
-      canvas.scale(-1, -1);
-    }
+    camera.applyTo(canvas, size, isFlipped: controller.isFlipped);
 
     canvas.drawRect(_field, _background);
     canvas.drawLine(_lineStart, _lineEnd, _line);
@@ -100,6 +97,7 @@ class PongPainter extends CustomPainter {
   @override
   bool shouldRepaint(PongPainter oldDelegate) =>
       oldDelegate.controller != controller ||
+      oldDelegate.camera != camera ||
       oldDelegate.sparks != sparks ||
       oldDelegate.atlas != atlas ||
       oldDelegate.colors != colors;
