@@ -2,6 +2,7 @@
   "@@locale": "fr",
   "language": "Langue",
   "sounds": "Sons",
+  "tiltControls": "Incliner pour jouer",
   "playLocal": "Jouer à 2 ici",
   "playOnline": "Jouer en ligne",
   "serverAddress": "Adresse du serveur",

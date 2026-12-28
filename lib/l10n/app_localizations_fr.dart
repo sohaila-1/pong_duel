@@ -16,6 +16,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sounds => 'Sons';
 
   @override
+  String get tiltControls => 'Incliner pour jouer';
+
+  @override
   String get playLocal => 'Jouer à 2 ici';
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../input/tilt_input.dart';
 import '../l10n/app_localizations.dart';
 import '../net/protocol.dart';
 import '../state/game_providers.dart';
@@ -9,6 +10,7 @@ import '../state/sound_provider.dart';
 import 'game_screen.dart';
 import 'language_selector.dart';
 import 'sound_switch.dart';
+import 'tilt_switch.dart';
 
 /// Écran d'accueil : choix entre partie locale et partie en ligne.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -100,6 +102,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const LanguageSelector(),
                   const SizedBox(height: 12),
                   const SoundSwitch(),
+                  if (TiltInput.isSupported) const TiltSwitch(),
                 ],
               ),
             ),

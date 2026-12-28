@@ -11,8 +11,10 @@ import '../game/game_controller.dart';
 import '../game/game_event.dart';
 import '../game/game_phase.dart';
 import '../input/gamepad_input.dart';
+import '../input/tilt_input.dart';
 import '../state/game_providers.dart';
 import '../state/sound_provider.dart';
+import '../state/tilt_provider.dart';
 import 'game_overlay.dart';
 import 'pong_painter.dart';
 import 'score_view.dart';
@@ -42,6 +44,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
   late final AppLifecycleListener _lifecycle;
   late final StreamSubscription<GameEvent> _events;
   late final GamepadInput _gamepads;
+  TiltInput? _tilt;
   Duration _lastElapsed = Duration.zero;
 
   @override
@@ -55,6 +58,9 @@ class _GameScreenState extends ConsumerState<GameScreen>
       onMove: _controller.steer,
       onStart: _onGamepadStart,
     );
+    if (TiltInput.isSupported && ref.read(tiltEnabledProvider)) {
+      _tilt = TiltInput(onMove: _onTilt);
+    }
   }
 
   @override
@@ -63,6 +69,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
     _lifecycle.dispose();
     _events.cancel();
     _gamepads.dispose();
+    _tilt?.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -99,6 +106,13 @@ class _GameScreenState extends ConsumerState<GameScreen>
     if (ref.read(soundEnabledProvider)) {
       ref.read(soundPlayerProvider).play(sound);
     }
+  }
+
+  /// L'inclinaison dirige le joueur du bas, ou sa propre raquette en ligne.
+  /// Un doigt posé sur cette raquette est prioritaire.
+  void _onTilt(double direction) {
+    final side = _controller.localSide ?? PlayerSide.bottom;
+    _controller.steer(side, _pointers.containsValue(side) ? 0 : direction);
   }
 
   /// Bouton Start : pause, reprise ou nouvelle partie.

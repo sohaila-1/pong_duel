@@ -81,4 +81,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(preferences.getBool('sound_enabled'), isFalse);
   });
+
+  testWidgets('on peut activer l\'inclinaison, et le choix est enregistré', (
+    tester,
+  ) async {
+    final preferences = await pumpApp(tester, language: 'fr');
+    await tester.ensureVisible(find.text('Incliner pour jouer'));
+    await tester.tap(find.text('Incliner pour jouer'));
+    await tester.pumpAndSettle();
+    expect(preferences.getBool('tilt_enabled'), isTrue);
+
+    await tester.tap(find.text('Incliner pour jouer'));
+    await tester.pumpAndSettle();
+    expect(preferences.getBool('tilt_enabled'), isFalse);
+  });
 }

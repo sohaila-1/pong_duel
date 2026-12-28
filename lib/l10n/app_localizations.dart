@@ -110,6 +110,12 @@ abstract class AppLocalizations {
   /// **'Sounds'**
   String get sounds;
 
+  /// No description provided for @tiltControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Tilt to play'**
+  String get tiltControls;
+
   /// No description provided for @playLocal.
   ///
   /// In en, this message translates to:
