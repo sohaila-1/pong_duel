@@ -1,24 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../game/game_config.dart';
+import '../game/game_controller.dart';
 import '../game/pong_engine.dart';
 
 /// Dessine l'état du moteur, sans jamais le modifier.
 class PongPainter extends CustomPainter {
-  PongPainter({
-    required this.engine,
-    required this.colors,
-    required Listenable repaint,
-  })  : _background = Paint()..color = colors.surfaceContainerHighest,
-        _line = Paint()
-          ..color = colors.outlineVariant
-          ..strokeWidth = 6,
-        _top = Paint()..color = colors.tertiary,
-        _bottom = Paint()..color = colors.primary,
-        _ball = Paint()..color = colors.onSurface,
-        super(repaint: repaint);
+  PongPainter({required this.controller, required this.colors})
+    : _background = Paint()..color = colors.surfaceContainerHighest,
+      _line = Paint()
+        ..color = colors.outlineVariant
+        ..strokeWidth = 6,
+      _top = Paint()..color = colors.tertiary,
+      _bottom = Paint()..color = colors.primary,
+      _ball = Paint()..color = colors.onSurface,
+      super(repaint: controller);
 
-  final PongEngine engine;
+  final GameController controller;
   final ColorScheme colors;
 
   // Les Paint sont créés une seule fois, pas à chaque image.
@@ -28,8 +26,12 @@ class PongPainter extends CustomPainter {
   final Paint _bottom;
   final Paint _ball;
 
-  static const Rect _field =
-      Rect.fromLTWH(0, 0, GameConfig.worldWidth, GameConfig.worldHeight);
+  static const Rect _field = Rect.fromLTWH(
+    0,
+    0,
+    GameConfig.worldWidth,
+    GameConfig.worldHeight,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -40,6 +42,13 @@ class PongPainter extends CustomPainter {
       size.height / GameConfig.worldHeight,
     );
 
+    if (controller.isFlipped) {
+      // Demi-tour : le joueur en ligne du haut voit sa raquette en bas.
+      canvas.translate(GameConfig.worldWidth, GameConfig.worldHeight);
+      canvas.scale(-1, -1);
+    }
+
+    final engine = controller.engine;
     canvas.drawRect(_field, _background);
     canvas.drawLine(_field.centerLeft, _field.centerRight, _line);
     _drawPaddle(canvas, engine.topPaddleX, PongEngine.topPaddleY, _top);
@@ -69,5 +78,5 @@ class PongPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(PongPainter oldDelegate) =>
-      oldDelegate.engine != engine || oldDelegate.colors != colors;
+      oldDelegate.controller != controller || oldDelegate.colors != colors;
 }

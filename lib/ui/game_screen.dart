@@ -1,25 +1,38 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../game/game_config.dart';
+import '../audio/sound_player.dart';
 import '../game/game_controller.dart';
+import '../game/game_event.dart';
 import '../game/game_phase.dart';
+import '../input/gamepad_input.dart';
+import '../state/game_providers.dart';
+import '../state/sound_provider.dart';
 import 'game_overlay.dart';
 import 'pong_painter.dart';
 import 'score_view.dart';
 
 /// Écran de jeu : boucle de jeu, contrôles et affichage.
-class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+class GameScreen extends ConsumerStatefulWidget {
+  const GameScreen({super.key, required this.session});
+
+  /// Partie locale ou en ligne à afficher.
+  final GameSession session;
 
   @override
-  State<GameScreen> createState() => _GameScreenState();
+  ConsumerState<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen>
+class _GameScreenState extends ConsumerState<GameScreen>
     with SingleTickerProviderStateMixin {
-  final GameController _controller = GameController();
+  late final GameController _controller = ref.read(
+    gameControllerProvider(widget.session),
+  );
   final FocusNode _focusNode = FocusNode();
 
   /// Associe chaque doigt posé à la raquette qu'il contrôle.
@@ -27,6 +40,8 @@ class _GameScreenState extends State<GameScreen>
 
   late final Ticker _ticker;
   late final AppLifecycleListener _lifecycle;
+  late final StreamSubscription<GameEvent> _events;
+  late final GamepadInput _gamepads;
   Duration _lastElapsed = Duration.zero;
 
   @override
@@ -35,14 +50,20 @@ class _GameScreenState extends State<GameScreen>
     _ticker = createTicker(_onTick)..start();
     // Pause automatique si l'application passe en arrière-plan.
     _lifecycle = AppLifecycleListener(onHide: _controller.pause);
+    _events = _controller.events.listen(_onGameEvent);
+    _gamepads = GamepadInput(
+      onMove: _controller.steer,
+      onStart: _onGamepadStart,
+    );
   }
 
   @override
   void dispose() {
     _ticker.dispose();
     _lifecycle.dispose();
+    _events.cancel();
+    _gamepads.dispose();
     _focusNode.dispose();
-    _controller.dispose();
     super.dispose();
   }
 
@@ -51,6 +72,47 @@ class _GameScreenState extends State<GameScreen>
     final dt = (elapsed - _lastElapsed).inMicroseconds / 1000000;
     _lastElapsed = elapsed;
     _controller.tick(dt);
+  }
+
+  /// Accompagne chaque événement d'un son et d'une vibration plus ou moins
+  /// forte selon son importance.
+  void _onGameEvent(GameEvent event) {
+    switch (event) {
+      case WallBounce():
+        _playSound(GameSound.wall);
+      case PaddleHit(:final side):
+        _playSound(GameSound.paddle);
+        // En ligne, on ne vibre que pour sa propre raquette.
+        if ((_controller.localSide ?? side) == side) {
+          HapticFeedback.lightImpact();
+        }
+      case PointScored():
+        _playSound(GameSound.point);
+        HapticFeedback.mediumImpact();
+      case GameWon():
+        _playSound(GameSound.win);
+        HapticFeedback.heavyImpact();
+    }
+  }
+
+  void _playSound(GameSound sound) {
+    if (ref.read(soundEnabledProvider)) {
+      ref.read(soundPlayerProvider).play(sound);
+    }
+  }
+
+  /// Bouton Start : pause, reprise ou nouvelle partie.
+  void _onGamepadStart() {
+    switch (_controller.phase.value) {
+      case Playing():
+        _controller.pause();
+      case Paused():
+        _resume();
+      case GameOver():
+        _start();
+      default:
+        break;
+    }
   }
 
   void _start() {
@@ -63,10 +125,14 @@ class _GameScreenState extends State<GameScreen>
     _focusNode.requestFocus();
   }
 
+  void _quit() => Navigator.of(context).pop();
+
   void _onPointerDown(PointerDownEvent event, Size size) {
-    _pointers[event.pointer] = event.localPosition.dy < size.height / 2
+    final touchedSide = event.localPosition.dy < size.height / 2
         ? PlayerSide.top
         : PlayerSide.bottom;
+    // En ligne, on contrôle sa raquette où que l'on touche.
+    _pointers[event.pointer] = _controller.localSide ?? touchedSide;
     _movePaddle(event, size);
   }
 
@@ -74,8 +140,11 @@ class _GameScreenState extends State<GameScreen>
     final side = _pointers[event.pointer];
     if (side == null) return;
     // Conversion écran -> monde.
-    final worldX = event.localPosition.dx / size.width * GameConfig.worldWidth;
-    _controller.engine.movePaddleTo(side, worldX);
+    final x = event.localPosition.dx / size.width * GameConfig.worldWidth;
+    _controller.engine.movePaddleTo(
+      side,
+      _controller.isFlipped ? GameConfig.worldWidth - x : x,
+    );
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -86,19 +155,27 @@ class _GameScreenState extends State<GameScreen>
       return KeyEventResult.handled;
     }
 
-    final engine = _controller.engine;
-    final key = event.physicalKey;
     // keyA désigne l'emplacement de la touche : c'est « Q » en AZERTY.
-    if (key == PhysicalKeyboardKey.keyA) {
-      engine.topDirection = _direction(event, -1, engine.topDirection);
-    } else if (key == PhysicalKeyboardKey.keyD) {
-      engine.topDirection = _direction(event, 1, engine.topDirection);
-    } else if (key == PhysicalKeyboardKey.arrowLeft) {
-      engine.bottomDirection = _direction(event, -1, engine.bottomDirection);
-    } else if (key == PhysicalKeyboardKey.arrowRight) {
-      engine.bottomDirection = _direction(event, 1, engine.bottomDirection);
+    final (PlayerSide, double)? command = switch (event.physicalKey) {
+      PhysicalKeyboardKey.keyA => (PlayerSide.top, -1.0),
+      PhysicalKeyboardKey.keyD => (PlayerSide.top, 1.0),
+      PhysicalKeyboardKey.arrowLeft => (PlayerSide.bottom, -1.0),
+      PhysicalKeyboardKey.arrowRight => (PlayerSide.bottom, 1.0),
+      _ => null,
+    };
+    if (command == null) return KeyEventResult.ignored;
+
+    final (keySide, keyDirection) = command;
+    final direction = _controller.isFlipped ? -keyDirection : keyDirection;
+    final engine = _controller.engine;
+    if ((_controller.localSide ?? keySide) == PlayerSide.top) {
+      engine.topDirection = _direction(event, direction, engine.topDirection);
     } else {
-      return KeyEventResult.ignored;
+      engine.bottomDirection = _direction(
+        event,
+        direction,
+        engine.bottomDirection,
+      );
     }
     return KeyEventResult.handled;
   }
@@ -125,13 +202,13 @@ class _GameScreenState extends State<GameScreen>
                 fit: StackFit.expand,
                 children: [
                   _buildField(context),
-                  ScoreView(score: _controller.score),
+                  ScoreView(session: widget.session),
                   GameOverlay(
-                    phase: _controller.phase,
+                    session: widget.session,
                     onStart: _start,
                     onPause: _controller.pause,
                     onResume: _resume,
-                    onMenu: _controller.backToMenu,
+                    onQuit: _quit,
                   ),
                 ],
               ),
@@ -155,9 +232,8 @@ class _GameScreenState extends State<GameScreen>
           child: RepaintBoundary(
             child: CustomPaint(
               painter: PongPainter(
-                engine: _controller.engine,
+                controller: _controller,
                 colors: Theme.of(context).colorScheme,
-                repaint: _controller,
               ),
             ),
           ),
