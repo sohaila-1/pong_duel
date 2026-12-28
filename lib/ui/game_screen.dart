@@ -5,12 +5,13 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../game/game_config.dart';
 import '../audio/sound_player.dart';
+import '../game/game_config.dart';
 import '../game/game_controller.dart';
 import '../game/game_event.dart';
 import '../game/game_phase.dart';
 import '../input/gamepad_input.dart';
+import '../input/keyboard_input.dart';
 import '../input/tilt_input.dart';
 import '../state/game_providers.dart';
 import '../state/sound_provider.dart';
@@ -37,6 +38,10 @@ class _GameScreenState extends ConsumerState<GameScreen>
     with SingleTickerProviderStateMixin {
   late final GameController _controller = ref.read(
     gameControllerProvider(widget.session),
+  );
+  late final KeyboardInput _keyboard = KeyboardInput(
+    onMove: _controller.steer,
+    onPause: _controller.pause,
   );
   final FocusNode _focusNode = FocusNode();
   final Sparks _sparks = Sparks();
@@ -166,7 +171,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
     final touchedSide = event.localPosition.dy < size.height / 2
         ? PlayerSide.top
         : PlayerSide.bottom;
-    // En ligne, on contrôle sa raquette où que l'on touche.
+    // En ligne ou en solo, on contrôle sa raquette où que l'on touche.
     _setFinger(event, size, _controller.localSide ?? touchedSide);
   }
 
@@ -197,42 +202,9 @@ class _GameScreenState extends ConsumerState<GameScreen>
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (_controller.phase.value is! Playing) return KeyEventResult.ignored;
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.escape) {
-      _controller.pause();
-      return KeyEventResult.handled;
-    }
-
-    // keyA désigne l'emplacement de la touche : c'est « Q » en AZERTY.
-    final (PlayerSide, double)? command = switch (event.physicalKey) {
-      PhysicalKeyboardKey.keyA => (PlayerSide.top, -1.0),
-      PhysicalKeyboardKey.keyD => (PlayerSide.top, 1.0),
-      PhysicalKeyboardKey.arrowLeft => (PlayerSide.bottom, -1.0),
-      PhysicalKeyboardKey.arrowRight => (PlayerSide.bottom, 1.0),
-      _ => null,
-    };
-    if (command == null) return KeyEventResult.ignored;
-
-    final (keySide, keyDirection) = command;
-    final direction = _controller.isFlipped ? -keyDirection : keyDirection;
-    final engine = _controller.engine;
-    if ((_controller.localSide ?? keySide) == PlayerSide.top) {
-      engine.topDirection = _direction(event, direction, engine.topDirection);
-    } else {
-      engine.bottomDirection = _direction(
-        event,
-        direction,
-        engine.bottomDirection,
-      );
-    }
-    return KeyEventResult.handled;
-  }
-
-  /// Touche enfoncée : on part dans sa direction. Touche relâchée : on
-  /// s'arrête, sauf si la touche opposée a pris le relais.
-  double _direction(KeyEvent event, double direction, double current) {
-    if (event is! KeyUpEvent) return direction;
-    return current == direction ? 0 : current;
+    return _keyboard.handle(event, localSide: _controller.localSide)
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
   }
 
   @override
