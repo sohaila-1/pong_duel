@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,12 +7,20 @@ import 'package:pong_duel/audio/sound_player.dart';
 import 'package:pong_duel/main.dart';
 import 'package:pong_duel/state/locale_provider.dart';
 import 'package:pong_duel/state/sound_provider.dart';
+import 'package:pong_duel/ui/sprite_atlas.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Remplace le vrai lecteur, indisponible pendant les tests.
 class SilentSoundPlayer extends SoundPlayer {
   @override
   void play(GameSound sound) {}
+}
+
+/// Remplace le chargement de l'atlas par une image vide.
+ui.Image emptyAtlas() {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder);
+  return recorder.endRecording().toImageSync(448, 160);
 }
 
 Future<SharedPreferences> pumpApp(
@@ -24,6 +34,7 @@ Future<SharedPreferences> pumpApp(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
         soundPlayerProvider.overrideWithValue(SilentSoundPlayer()),
+        spriteAtlasProvider.overrideWithValue(emptyAtlas()),
       ],
       child: const PongApp(),
     ),

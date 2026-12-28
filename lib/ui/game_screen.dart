@@ -18,6 +18,8 @@ import '../state/tilt_provider.dart';
 import 'game_overlay.dart';
 import 'pong_painter.dart';
 import 'score_view.dart';
+import 'sparks.dart';
+import 'sprite_atlas.dart';
 
 /// Écran de jeu : boucle de jeu, contrôles et affichage.
 class GameScreen extends ConsumerStatefulWidget {
@@ -36,6 +38,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
     gameControllerProvider(widget.session),
   );
   final FocusNode _focusNode = FocusNode();
+  final Sparks _sparks = Sparks();
 
   /// Associe chaque doigt posé à la raquette qu'il contrôle.
   final Map<int, PlayerSide> _pointers = {};
@@ -78,17 +81,23 @@ class _GameScreenState extends ConsumerState<GameScreen>
   void _onTick(Duration elapsed) {
     final dt = (elapsed - _lastElapsed).inMicroseconds / 1000000;
     _lastElapsed = elapsed;
+    if (_controller.phase.value is Playing) _sparks.update(dt);
     _controller.tick(dt);
   }
 
-  /// Accompagne chaque événement d'un son et d'une vibration plus ou moins
-  /// forte selon son importance.
+  /// Accompagne chaque événement d'un son, d'une vibration plus ou moins
+  /// forte selon son importance, et d'étincelles pour les raquettes.
   void _onGameEvent(GameEvent event) {
     switch (event) {
       case WallBounce():
         _playSound(GameSound.wall);
       case PaddleHit(:final side):
         _playSound(GameSound.paddle);
+        _sparks.burst(
+          _controller.engine.ballX,
+          _controller.engine.ballY,
+          side == PlayerSide.top ? 1 : -1,
+        );
         // En ligne, on ne vibre que pour sa propre raquette.
         if ((_controller.localSide ?? side) == side) {
           HapticFeedback.lightImpact();
@@ -130,6 +139,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
   }
 
   void _start() {
+    _sparks.clear();
     _controller.start();
     _focusNode.requestFocus();
   }
@@ -247,6 +257,8 @@ class _GameScreenState extends ConsumerState<GameScreen>
             child: CustomPaint(
               painter: PongPainter(
                 controller: _controller,
+                sparks: _sparks,
+                atlas: ref.watch(spriteAtlasProvider),
                 colors: Theme.of(context).colorScheme,
               ),
             ),
