@@ -189,7 +189,24 @@ flutter test
 Les 50 tests couvrent le moteur, l'ordinateur, le serveur et la reconnexion, la
 caméra, les images, les commandes et les menus.
 
-Pour mesurer la fluidité, lancer `flutter run --profile` sur un téléphone et
+## Performances
+
+Mesures faites en mode profile sur un iPhone 18 Pro, pendant des parties contre
+l'ordinateur :
+
+![Flutter DevTools : 120 FPS en moyenne](docs/images/devtools-120fps.png)
+
+| Mesure | Résultat |
+|---|---|
+| Fréquence moyenne | 120 FPS |
+| Calcul d'une image (UI) | 0,2 ms (médiane) |
+| Dessin d'une image (Raster) | 0,5 ms (médiane) |
+| Images trop lentes (plus de 8,3 ms) | 5 sur 12 243 |
+
+À 120 FPS, chaque image doit être prête en moins de 8,3 ms. Ici, il faut moins
+de 1 ms : les barres du graphique sont trop basses pour être visibles.
+
+Pour refaire la mesure, lancer `flutter run --profile` sur un téléphone et
 ouvrir l'onglet Performance de Flutter DevTools.
 
 ## Équipe
